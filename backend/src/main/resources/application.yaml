@@ -1,3 +1,38 @@
 spring:
   application:
     name: kcal-tracker
+  config:
+    import: optional:file:../.env[.properties],optional:file:./.env[.properties]
+  docker:
+    compose:
+      file: ../compose.yaml
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_OAUTH_CLIENT_ID}
+            client-secret: ${GOOGLE_OAUTH_CLIENT_SECRET}
+            scope: openid,profile,email
+
+---
+# Sign-in doesn't need an OpenAI key. Enable the openai profile to use the models.
+spring:
+  config:
+    activate:
+      on-profile: "!openai"
+  ai:
+    model:
+      audio:
+        speech: none
+        transcription: none
+      chat: none
+      decision: none
+      embedding: none
+      image: none
+      moderation: none
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
