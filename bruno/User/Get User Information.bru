@@ -1,0 +1,43 @@
+meta {
+  name: Get User Information
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/me/information
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: JSESSIONID={{sessionId}}
+}
+
+script:pre-request {
+  if (!bru.getEnvVar("sessionId")) {
+    throw new Error("Sign in with Google and set the Local sessionId secret.");
+  }
+}
+
+tests {
+  test("Returns the signed-in user's profile and saved daily targets", function () {
+    expect(res.getStatus()).to.equal(200);
+    const profile = res.getBody();
+    expect(profile).to.have.all.keys("dateOfBirth", "sex", "weight", "height", "activityLevel", "dietMode",
+      "kcalPerDay", "proteinPerDay", "carbPerDay", "fatPerDay");
+    ["kcalPerDay", "proteinPerDay", "carbPerDay", "fatPerDay"].forEach(key => {
+      if (profile[key] !== null) {
+        expect(Number.isInteger(profile[key])).to.equal(true);
+      }
+    });
+  });
+}
+
+settings {
+  followRedirects: false
+}
+
+docs {
+  Reads saved information without changing the profile. Unset fields are null for a new user.
+}

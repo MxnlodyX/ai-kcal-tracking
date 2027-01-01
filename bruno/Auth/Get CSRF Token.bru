@@ -1,0 +1,37 @@
+meta {
+  name: Get CSRF Token
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/csrf
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: JSESSIONID={{sessionId}}
+}
+
+script:pre-request {
+  if (!bru.getEnvVar("sessionId")) {
+    throw new Error("Sign in with Google, then set the Local secret sessionId to your JSESSIONID cookie value.");
+  }
+}
+
+tests {
+  test("Session has a CSRF token", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().headerName).to.equal("X-CSRF-TOKEN");
+    expect(res.getBody().token).to.be.a("string").and.not.empty;
+  });
+}
+
+settings {
+  followRedirects: false
+}
+
+docs {
+  Update and logout run this request automatically. The token is used in memory only.
+}

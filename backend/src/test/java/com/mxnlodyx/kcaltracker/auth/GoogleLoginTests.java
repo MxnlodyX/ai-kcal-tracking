@@ -2,6 +2,7 @@ package com.mxnlodyx.kcaltracker.auth;
 
 import com.mxnlodyx.kcaltracker.config.SecurityConfig;
 import com.mxnlodyx.kcaltracker.user.UserController;
+import com.mxnlodyx.kcaltracker.user.UserService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -32,6 +33,9 @@ class GoogleLoginTests {
 
 	@MockitoBean
 	GoogleOidcUserService googleUsers;
+
+	@MockitoBean
+	UserService userService;
 
 	@Autowired
 	MockMvc mvc;
