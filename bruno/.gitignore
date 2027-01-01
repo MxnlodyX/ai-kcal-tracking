@@ -1,0 +1,6 @@
+.env
+.env.*
+*.local.bru
+environments/Private*.bru
+reports/
+node_modules/

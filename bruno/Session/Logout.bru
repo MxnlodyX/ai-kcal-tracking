@@ -1,0 +1,44 @@
+meta {
+  name: Logout
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/logout
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: JSESSIONID={{sessionId}}
+}
+
+script:pre-request {
+  if (bru.getEnvVar("allowLogout") !== "true") {
+    console.log("Skipped. Set allowLogout to true in Local to enable this request.");
+    bru.runner.skipRequest();
+  } else {
+    const csrf = await bru.runRequest("Auth/Get CSRF Token");
+    const body = csrf && (csrf.data || csrf.body);
+    if (!csrf || csrf.status !== 200 || !body || !body.token || body.headerName !== "X-CSRF-TOKEN") {
+      throw new Error("CSRF token unavailable. Check your Local sessionId using Get Current User.");
+    }
+    req.setHeader("X-CSRF-TOKEN", body.token);
+  }
+}
+
+tests {
+  test("Session ended", function () {
+    expect(res.getStatus()).to.equal(302);
+    expect(res.getHeader("location")).to.include("/login?logout");
+  });
+}
+
+settings {
+  followRedirects: false
+}
+
+docs {
+  Set allowLogout to true in Local to end the shared browser session. Clear sessionId after signing out.
+}

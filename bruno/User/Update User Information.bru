@@ -1,0 +1,68 @@
+meta {
+  name: Update User Information
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/api/me/information
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: JSESSIONID={{sessionId}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "dateOfBirth": "1996-07-01",
+    "sex": "MALE",
+    "weight": 70,
+    "height": 175,
+    "activityLevel": "MODERATELY_ACTIVE",
+    "dietMode": "MAINTAIN"
+  }
+}
+
+script:pre-request {
+  if (bru.getEnvVar("allowProfileUpdate") !== "true") {
+    console.log("Skipped. Set allowProfileUpdate to true in Local to enable this request.");
+    bru.runner.skipRequest();
+  } else {
+    const csrf = await bru.runRequest("Auth/Get CSRF Token");
+    const body = csrf && (csrf.data || csrf.body);
+    if (!csrf || csrf.status !== 200 || !body || !body.token || body.headerName !== "X-CSRF-TOKEN") {
+      throw new Error("CSRF token unavailable. Check your Local sessionId using Get Current User.");
+    }
+    req.setHeader("X-CSRF-TOKEN", body.token);
+  }
+}
+
+tests {
+  test("Saved all six profile fields", function () {
+    expect(res.getStatus()).to.equal(200);
+    const input = req.getBody();
+    const profile = typeof input === "string" ? JSON.parse(input) : input;
+    const saved = res.getBody();
+    Object.keys(profile).forEach(key => expect(saved[key]).to.deep.equal(profile[key]));
+  });
+
+  test("Returns the four rounded daily targets", function () {
+    const saved = res.getBody();
+    ["kcalPerDay", "proteinPerDay", "carbPerDay", "fatPerDay"].forEach(key => {
+      expect(Number.isInteger(saved[key])).to.equal(true);
+      expect(saved[key]).to.be.at.least(0);
+    });
+    expect(saved.kcalPerDay).to.be.above(0);
+  });
+}
+
+settings {
+  followRedirects: false
+}
+
+docs {
+  Replace the example before sending. Weight is in kg and height in cm. Set allowProfileUpdate to true in Local to overwrite the current profile and recalculate targets.
+}

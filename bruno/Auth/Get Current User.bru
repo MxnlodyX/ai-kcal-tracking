@@ -1,0 +1,37 @@
+meta {
+  name: Get Current User
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/me
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: JSESSIONID={{sessionId}}
+}
+
+script:pre-request {
+  if (!bru.getEnvVar("sessionId")) {
+    throw new Error("Sign in with Google, then set the Local secret sessionId to your JSESSIONID cookie value.");
+  }
+}
+
+tests {
+  test("Session belongs to a signed-in Google user", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().sub).to.be.a("string").and.not.empty;
+    expect(res.getBody()).to.have.all.keys("sub", "email", "name", "picture");
+  });
+}
+
+settings {
+  followRedirects: false
+}
+
+docs {
+  Verify the account before updating it. For a 401, sign in again and replace the Local sessionId.
+}

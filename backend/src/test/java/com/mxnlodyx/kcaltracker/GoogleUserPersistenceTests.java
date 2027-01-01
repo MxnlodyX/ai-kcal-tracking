@@ -1,6 +1,8 @@
 package com.mxnlodyx.kcaltracker;
 
+import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
@@ -10,6 +12,9 @@ import java.util.concurrent.TimeUnit;
 import com.mxnlodyx.kcaltracker.auth.GoogleOidcUserService;
 import com.mxnlodyx.kcaltracker.user.User;
 import com.mxnlodyx.kcaltracker.user.UserRepository;
+import com.mxnlodyx.kcaltracker.user.enums.ActivityLevel;
+import com.mxnlodyx.kcaltracker.user.enums.DietMode;
+import com.mxnlodyx.kcaltracker.user.enums.Sex;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -58,6 +63,48 @@ class GoogleUserPersistenceTests {
 		assertThat(updated.getEmail()).isEqualTo("new@example.org");
 		assertThat(updated.getDisplayName()).isEqualTo("Sam");
 		assertThat(updated.getPictureUrl()).isEqualTo("https://example.org/sam.jpg");
+	}
+
+	@Test
+	void signInPreservesUserTrackingFields() {
+		signIn(Map.of("sub", "123"));
+		User user = users.findByGoogleSub("123").orElseThrow();
+		assertThat(user.getDateOfBirth()).isNull();
+		assertThat(user.getSex()).isNull();
+		assertThat(user.getActivityLevel()).isNull();
+		assertThat(user.getWeight()).isNull();
+		assertThat(user.getHeight()).isNull();
+		assertThat(user.getDietMode()).isNull();
+		assertThat(user.getKcalPerDay()).isNull();
+		assertThat(user.getProteinPerDay()).isNull();
+		assertThat(user.getCarbPerDay()).isNull();
+		assertThat(user.getFatPerDay()).isNull();
+
+		user.setWeight(new BigDecimal("72.35"));
+		user.setHeight(new BigDecimal("175.50"));
+		user.setDateOfBirth(LocalDate.of(1995, 3, 12));
+		user.setSex(Sex.FEMALE);
+		user.setActivityLevel(ActivityLevel.MODERATELY_ACTIVE);
+		user.setDietMode(DietMode.MAINTAIN);
+		user.setKcalPerDay(2100);
+		user.setProteinPerDay(125);
+		user.setCarbPerDay(220);
+		user.setFatPerDay(80);
+		users.saveAndFlush(user);
+
+		signIn(Map.of("sub", "123", "name", "Updated name"));
+		User reloaded = users.findByGoogleSub("123").orElseThrow();
+		assertThat(reloaded.getDisplayName()).isEqualTo("Updated name");
+		assertThat(reloaded.getWeight()).isEqualByComparingTo("72.35");
+		assertThat(reloaded.getHeight()).isEqualByComparingTo("175.50");
+		assertThat(reloaded.getDateOfBirth()).isEqualTo(LocalDate.of(1995, 3, 12));
+		assertThat(reloaded.getSex()).isEqualTo(Sex.FEMALE);
+		assertThat(reloaded.getActivityLevel()).isEqualTo(ActivityLevel.MODERATELY_ACTIVE);
+		assertThat(reloaded.getDietMode()).isEqualTo(DietMode.MAINTAIN);
+		assertThat(reloaded.getKcalPerDay()).isEqualTo(2100);
+		assertThat(reloaded.getProteinPerDay()).isEqualTo(125);
+		assertThat(reloaded.getCarbPerDay()).isEqualTo(220);
+		assertThat(reloaded.getFatPerDay()).isEqualTo(80);
 	}
 
 	@Test
